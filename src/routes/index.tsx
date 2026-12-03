@@ -20,6 +20,8 @@ import { availableHotspotSource, hotspotAnnouncement, hotspotCoordinateRecord, h
 import { hotspotIconSvg } from "@/lib/hotspot-icon";
 import { rainDurations, rainIntensityMmPerHour, type RainDuration } from "@/lib/flood-data";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import FloodRiskPanel from "@/components/FloodRiskPanel";
+import { buildFloodRiskSnapshot, type SelangorDistrict } from "@/lib/flood-risk";
 
 const FloodMap = lazy(() => import("@/components/FloodMap"));
 const tideQueryOptions = queryOptions({ queryKey: ["official-tides", "klang01"], queryFn: () => getOfficialTides(), staleTime: 5 * 60 * 1000 });
@@ -71,6 +73,7 @@ function Index() {
   const [layers, setLayers] = useState<Layers>({ rivers: true, dams: true, rain: true, waterways: true, drains: true, terrain: false, hotspots: true });
   const [extra, setExtra] = useState(0);
   const [rainDuration, setRainDuration] = useState<RainDuration>(60);
+  const [riskDistrict, setRiskDistrict] = useState<SelangorDistrict>("Klang");
   const rainIntensity = rainIntensityMmPerHour(extra, rainDuration);
   const { data: officialTides, refetch: refreshTides, isFetching } = useSuspenseQuery({ ...tideQueryOptions, initialData: initialData.tides });
   const { data: officialUpdates, refetch: refreshUpdates, isFetching: updatesFetching } = useSuspenseQuery({ ...updatesQueryOptions, initialData: initialData.updates });
@@ -98,6 +101,14 @@ function Index() {
   const counts = rows.reduce<Record<string, number>>((a, r) => ((a[r.st.label] = (a[r.st.label] ?? 0) + 1), a), {});
   const totalCapacity = currentDams.reduce((total, dam) => total + dam.capacityMm3, 0);
   const totalStored = currentDams.reduce((total, dam) => total + (dam.observedStored ?? storageVolume(dam)), 0);
+  const riskSnapshot = buildFloodRiskSnapshot({
+    district: riskDistrict,
+    rainfallMm: extra,
+    durationMinutes: rainDuration,
+    stations: currentStations,
+    dams: currentDams,
+    rainfall: officialUpdates.rainfall.data,
+  });
 
   return (
     <div className="flex h-screen flex-col bg-background text-foreground lg:flex-row">
@@ -187,6 +198,15 @@ function Index() {
             ))}
           </div>
         </section>
+
+        <FloodRiskPanel
+          district={riskDistrict}
+          onDistrictChange={setRiskDistrict}
+          rainfallMm={extra}
+          onRainfallChange={setExtra}
+          durationMinutes={rainDuration}
+          snapshot={riskSnapshot}
+        />
 
         <section className="space-y-3 border-y border-border py-4" aria-labelledby="tide-heading">
           <div className="flex items-center justify-between gap-2">
