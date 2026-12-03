@@ -18,6 +18,8 @@ import { getOfficialUpdates } from "@/lib/official-updates.functions";
 import { applyDamReading, applyRiverReading } from "@/lib/official-updates";
 import { availableHotspotSource, hotspotAnnouncement, hotspotCoordinateRecord, hotspotLayerUrl } from "@/lib/flood-hotspots";
 import { hotspotIconSvg } from "@/lib/hotspot-icon";
+import { rainDurations, rainIntensityMmPerHour, type RainDuration } from "@/lib/flood-data";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
 const FloodMap = lazy(() => import("@/components/FloodMap"));
 const tideQueryOptions = queryOptions({ queryKey: ["official-tides", "klang01"], queryFn: () => getOfficialTides(), staleTime: 5 * 60 * 1000 });
@@ -68,6 +70,8 @@ function Index() {
   const [mapStyle, setMapStyle] = useState<MapStyle>("light");
   const [layers, setLayers] = useState<Layers>({ rivers: true, dams: true, rain: true, waterways: true, drains: true, terrain: false, hotspots: true });
   const [extra, setExtra] = useState(0);
+  const [rainDuration, setRainDuration] = useState<RainDuration>(60);
+  const rainIntensity = rainIntensityMmPerHour(extra, rainDuration);
   const { data: officialTides, refetch: refreshTides, isFetching } = useSuspenseQuery({ ...tideQueryOptions, initialData: initialData.tides });
   const { data: officialUpdates, refetch: refreshUpdates, isFetching: updatesFetching } = useSuspenseQuery({ ...updatesQueryOptions, initialData: initialData.updates });
   const hotspotSource = availableHotspotSource(officialUpdates.hotspots);
@@ -162,12 +166,21 @@ function Index() {
           </div>
         </section>
 
-        <section className="space-y-2 rounded-lg bg-secondary p-4">
-          <div className="flex items-baseline justify-between">
-            <h2 className="text-sm font-semibold">Simulasi hujan tambahan</h2>
-            <span className="font-mono text-lg">+{extra} mm</span>
+        <section className="space-y-2 rounded-lg bg-secondary p-4" aria-labelledby="rain-heading">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 id="rain-heading" className="text-sm font-semibold">Simulasi hujan tambahan</h2>
+            <span className="whitespace-nowrap font-mono text-lg">+{extra} mm</span>
           </div>
-          <input type="range" min={0} max={150} step={5} value={extra} onChange={(e) => setExtra(+e.target.value)} className="w-full accent-primary" />
+          <input aria-label="Jumlah hujan tambahan (mm)" type="range" min={0} max={150} step={5} value={extra} onChange={(e) => setExtra(+e.target.value)} className="w-full accent-primary" />
+          <p className="text-xs font-medium">Tempoh hujan</p>
+          <ToggleGroup type="single" value={String(rainDuration)} onValueChange={(value) => {
+            const duration = rainDurations.find((minutes) => String(minutes) === value);
+            if (duration !== undefined) setRainDuration(duration);
+          }} className="grid grid-cols-4" variant="outline" aria-label="Tempoh hujan">
+            {rainDurations.map((minutes) => <ToggleGroupItem key={minutes} value={String(minutes)} className="min-w-0 px-1 text-xs" aria-label={`${minutes} minit`}>{minutes} min</ToggleGroupItem>)}
+          </ToggleGroup>
+          <p role="status" className="text-xs font-medium">+{extra} mm dalam {rainDuration} minit · {rainIntensity.toFixed(1)} mm/jam</p>
+          <p className="text-xs text-muted-foreground">Kadar hujan menganggap taburan seragam sepanjang tempoh. Anggaran paras sungai dan isian saliran kekal berdasarkan jumlah mm, bukan model aliran mengikut masa.</p>
           <div className="flex flex-wrap gap-2 pt-1 text-xs">
             {["Normal", "Waspada", "Amaran", "Bahaya"].map((l) => (
               <span key={l} className="flex items-center gap-1.5 rounded bg-background px-2 py-1"><span className={`h-2 w-2 rounded-full ${toneCls[{ Normal: "normal", Waspada: "alert", Amaran: "warning", Bahaya: "danger" }[l] ?? "normal"]}`} />{l}: <b>{counts[l] ?? 0}</b></span>
@@ -342,7 +355,7 @@ function Index() {
       <main className="relative min-h-[60vh] flex-1">
         <ClientOnly fallback={<div className="p-6 text-muted-foreground">Memuatkan peta…</div>}>
           <Suspense fallback={<div className="p-6 text-muted-foreground">Memuatkan peta…</div>}>
-            <FloodMap layers={layers} extra={extra} mapStyle={mapStyle} tide={tide} simulationTime={simulationTime} currentStations={currentStations} currentDams={currentDams} drainReadings={officialUpdates.rivers.data} hotspots={hotspotSource.data} />
+            <FloodMap layers={layers} extra={extra} rainDuration={rainDuration} mapStyle={mapStyle} tide={tide} simulationTime={simulationTime} currentStations={currentStations} currentDams={currentDams} drainReadings={officialUpdates.rivers.data} hotspots={hotspotSource.data} />
           </Suspense>
         </ClientOnly>
       </main>

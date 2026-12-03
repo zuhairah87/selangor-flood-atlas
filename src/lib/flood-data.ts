@@ -4,6 +4,13 @@ export type Rain = { name: string; lat: number; lng: number; mm: number };
 export type Waterway = { name: string; lat: number; lng: number; areaKm2: number; districts: string; dams: string; tributaries: number };
 export type Drain = { name: string; stationId: string; district: string; basin: string; lat: number; lng: number; baseFill: number; rainResponse: number };
 
+export const rainDurations = [15, 30, 45, 60] as const;
+export type RainDuration = (typeof rainDurations)[number];
+/** Jumlah hujan bagi tempoh dipilih, dinyatakan sebagai kadar setara sejam. */
+export function rainIntensityMmPerHour(amountMm: number, durationMinutes: RainDuration) {
+  return amountMm * 60 / durationMinutes;
+}
+
 // Data contoh (bukan data langsung) berdasarkan stesen sebenar.
 export const stations: Station[] = [
   { name: "Sg. Klang di Jambatan Sulaiman", district: "Kuala Lumpur", lat: 3.139, lng: 101.694, level: 31.2, normal: 30.5, alert: 32.0, warning: 33.0, danger: 34.0 },

@@ -1,5 +1,20 @@
 import { describe, expect, it } from "vitest";
 import { dams, drains, drainStatus, simulatedDrainFill, status, storageVolume, waterways, type Station } from "./flood-data";
+import { rainDurations, rainIntensityMmPerHour } from "./flood-data";
+
+describe("tempoh dan kadar hujan tambahan", () => {
+  it("menyediakan tempoh 15, 30, 45 dan 60 minit", () => {
+    expect(rainDurations).toEqual([15, 30, 45, 60]);
+  });
+  it.each([
+    [15, 120], [30, 60], [45, 40], [60, 30],
+  ] as const)("30 mm dalam %i minit bersamaan %i mm/jam", (minutes, expected) => {
+    expect(rainIntensityMmPerHour(30, minutes)).toBe(expected);
+  });
+  it("tiada hujan kekal sifar bagi setiap tempoh", () => {
+    for (const minutes of rainDurations) expect(rainIntensityMmPerHour(0, minutes)).toBe(0);
+  });
+});
 
 const station: Station = {
   name: "Stesen ujian",

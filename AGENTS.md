@@ -31,6 +31,8 @@ use the editor.
 
 ## Project rules
 
+- Keep rainfall duration and hourly-equivalent intensity in the shared flood-data helpers; duration describes the additional rainfall total without inventing time-dependent river or drainage physics.
+
 - Version official-update query keys when adding sources, and normalize absent hotspot sources before sidebar/map rendering; older hydration or preview snapshots must not crash existing layers or invent readings/timestamps.
 
 - Refresh official sources independently through fixed public endpoints and validated parsers; never convert missing measurements into zero, merge mismatched gauges, or treat MET forecasts as rainfall measurements. Keep source timestamps and simulation labels visible on both map and sidebar.

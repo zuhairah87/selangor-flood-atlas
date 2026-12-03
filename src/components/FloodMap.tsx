@@ -12,6 +12,7 @@ import { selangorBounds, selangorOutlineParts, pointInSelangor } from "@/lib/sel
 import type { FloodHotspot } from "@/lib/flood-hotspots";
 import { hotspotAnnouncement, hotspotCoordinateRecord } from "@/lib/flood-hotspots";
 import { hotspotIconSvg } from "@/lib/hotspot-icon";
+import { rainIntensityMmPerHour, type RainDuration } from "@/lib/flood-data";
 
 export type Layers = { rivers: boolean; dams: boolean; rain: boolean; waterways: boolean; drains: boolean; terrain: boolean; hotspots: boolean };
 export type MapStyle = "light" | "night";
@@ -50,7 +51,7 @@ const seaAreas = [
   { name: "Selat Johor", lat: 1.44, lng: 103.9 },
 ] as const;
 
-export default function FloodMap({ layers, extra, mapStyle, tide, simulationTime, currentStations, currentDams, drainReadings, hotspots = emptyHotspots }: { layers: Layers; extra: number; mapStyle: MapStyle; tide: TideReading | null; simulationTime: string; currentStations: ReturnType<typeof applyRiverReading>[]; currentDams: ReturnType<typeof applyDamReading>[]; drainReadings: RiverReading[]; hotspots?: FloodHotspot[] }) {
+export default function FloodMap({ layers, extra, rainDuration = 60, mapStyle, tide, simulationTime, currentStations, currentDams, drainReadings, hotspots = emptyHotspots }: { layers: Layers; extra: number; rainDuration?: RainDuration; mapStyle: MapStyle; tide: TideReading | null; simulationTime: string; currentStations: ReturnType<typeof applyRiverReading>[]; currentDams: ReturnType<typeof applyDamReading>[]; drainReadings: RiverReading[]; hotspots?: FloodHotspot[] }) {
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
   const terrain = useRef<L.TileLayer | null>(null);
@@ -107,7 +108,7 @@ export default function FloodMap({ layers, extra, mapStyle, tide, simulationTime
     rain.forEach((r) => {
       const mm = r.mm + extra;
       L.circle([r.lat, r.lng], { radius: 3000 + mm * 250, color: css("--rain"), fillColor: css("--rain"), fillOpacity: Math.min(0.15 + mm / 150, 0.6), weight: 1 })
-        .bindPopup(`<b>${r.name}</b><br/>Hujan contoh + simulasi: ${mm} mm<br/><i>Bukan cerapan MET Malaysia.</i>`).addTo(g.rain);
+        .bindPopup(`<b>${r.name}</b><br/>Hujan contoh + simulasi: ${mm} mm<br/>Tambahan senario: ${extra} mm dalam ${rainDuration} minit (${rainIntensityMmPerHour(extra, rainDuration).toFixed(1)} mm/jam)<br/><i>Tempoh hanya untuk hujan tambahan; bukan cerapan MET Malaysia.</i>`).addTo(g.rain);
     });
     waterways.forEach((w) => {
       L.marker([w.lat, w.lng], {
@@ -161,13 +162,14 @@ export default function FloodMap({ layers, extra, mapStyle, tide, simulationTime
     });
     if (terrain.current) { if (layers.terrain) terrain.current.addTo(m).bringToFront(); else terrain.current.remove(); }
     (["rivers", "dams", "rain", "waterways", "drains", "hotspots"] as const).forEach((k) => layers[k] ? g[k].addTo(m) : g[k].remove());
-  }, [layers, extra, tide, currentStations, currentDams, drainReadings, hotspots]);
+  }, [layers, extra, rainDuration, tide, currentStations, currentDams, drainReadings, hotspots]);
 
   return (
     <div className="relative h-full w-full">
       <div ref={el} className="flood-map h-full w-full" data-map-style={mapStyle} />
       <div className="pointer-events-none absolute right-3 top-3 z-[500] max-w-[calc(100%-5rem)] rounded-md border border-border bg-background/95 px-3 py-2 text-xs shadow-sm">
         <p className="font-semibold">{tide ? `PHN Klang: ${tide.heightM.toFixed(2)} m LAT · ${tide.label}` : "PHN Klang: tiada jadual untuk masa dipilih"}</p>
+        <p className="mt-1 font-medium">Hujan simulasi: +{extra} mm / {rainDuration} min · {rainIntensityMmPerHour(extra, rainDuration).toFixed(1)} mm/jam</p>
         {simulationTime && <p className="mt-1 text-muted-foreground">{simulationTime.replace("T", " ")} MYT</p>}
         {tide && <p className="mt-1 text-muted-foreground">Sampel ramalan {tide.sampleTime} · kesan saliran anggaran</p>}
       </div>

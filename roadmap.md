@@ -17,3 +17,4 @@
 - [x] Ganti topeng kelabu dengan biru laut lembut dan paparkan laut sekitar Semenanjung
 - [ ] Tanda hotspot banjir rasmi JPS pada peta Selangor dengan sumber dan masa data
 - [x] Fix missing hotspot data crashing the map during preview updates
+- [x] Tambah tempoh simulasi hujan 15, 30, 45 dan 60 minit dengan kadar mm/jam pada panel dan peta
